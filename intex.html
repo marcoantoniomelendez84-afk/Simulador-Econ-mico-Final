@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Simulador Profesional de Equilibrio de Mercado</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+
+<style>
+body {
+margin: 0;
+font-family: 'Poppins', sans-serif;
+background: linear-gradient(135deg,#141E30,#243B55);
+color: white;
+}
+
+h1 {
+text-align: center;
+margin-top: 25px;
+}
+
+.container {
+display: flex;
+justify-content: space-between;
+padding: 30px;
+}
+
+.controls, .results {
+width: 23%;
+background: rgba(255,255,255,0.05);
+padding: 20px;
+border-radius: 15px;
+}
+
+.chart-container {
+width: 48%;
+background: white;
+padding: 20px;
+border-radius: 15px;
+}
+
+input[type=range] {
+width: 100%;
+}
+
+.result-box {
+background: rgba(255,255,255,0.1);
+padding: 12px;
+margin-top: 10px;
+border-radius: 10px;
+text-align: center;
+}
+
+button {
+margin-top: 15px;
+width: 100%;
+padding: 10px;
+border: none;
+border-radius: 8px;
+background: #00c6ff;
+color: white;
+font-weight: bold;
+cursor: pointer;
+}
+
+.event-box {
+margin: 20px;
+padding: 20px;
+background: rgba(255,255,255,0.08);
+border-radius: 15px;
+text-align: center;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Simulador Profesional de Equilibrio de Mercado</h1>
+
+<div class="container">
+
+<div class="controls">
+<h3>Controles</h3>
+
+<label>Ingreso (Demanda): <span id="incomeValue">100</span></label>
+<input type="range" id="income" min="50" max="150" value="100" oninput="updateModel()">
+
+<label>Costos (Oferta): <span id="costValue">0</span></label>
+<input type="range" id="cost" min="-50" max="50" value="0" oninput="updateModel()">
+
+<label>Impuesto: <span id="taxValue">0</span></label>
+<input type="range" id="tax" min="0" max="50" value="0" oninput="updateModel()">
+
+<button onclick="simulateCrisis()">Simular Evento Económico</button>
+
+</div>
+
+<div class="chart-container">
+<canvas id="chart"></canvas>
+</div>
+
+<div class="results">
+
+<div class="result-box">
+Precio Equilibrio
+<h2 id="price">0</h2>
+</div>
+
+<div class="result-box">
+Cantidad Equilibrio
+<h2 id="quantity">0</h2>
+</div>
+
+<div class="result-box">
+Excedente Consumidor
+<h2 id="cs">0</h2>
+</div>
+
+<div class="result-box">
+Excedente Productor
+<h2 id="ps">0</h2>
+</div>
+
+<div class="result-box">
+Pérdida de Eficiencia
+<h2 id="dwl">0</h2>
+</div>
+
+</div>
+
+</div>
+
+<div class="event-box">
+<h3>Evento Económico Activo</h3>
+<p id="eventText">Ningún evento aplicado.</p>
+</div>
+
+<script>
+let ctx = document.getElementById('chart').getContext('2d');
+
+let chart = new Chart(ctx, {
+type: 'line',
+data: {
+labels: [],
+datasets: [
+{
+label: 'Demanda',
+borderColor: 'blue',
+data: [],
+tension: 0.3
+},
+{
+label: 'Oferta',
+borderColor: 'red',
+data: [],
+tension: 0.3
+}
+]
+},
+options: {
+animation: { duration: 800 },
+responsive: true,
+scales: {
+x: { title: { display: true, text: 'Cantidad' }},
+y: { title: { display: true, text: 'Precio' }, min: 0 }
+}
+}
+});
+
+function updateModel() {
+
+let a = parseInt(document.getElementById('income').value);
+let c = parseInt(document.getElementById('cost').value);
+let tax = parseInt(document.getElementById('tax').value);
+
+document.getElementById('incomeValue').innerText = a;
+document.getElementById('costValue').innerText = c;
+document.getElementById('taxValue').innerText = tax;
+
+let b = 1;
+let d = 1;
+
+let equilibriumPrice = (a - c - tax) / (b + d);
+if (equilibriumPrice < 0) equilibriumPrice = 0;
+
+let equilibriumQuantity = a - b * equilibriumPrice;
+
+let labels = [];
+let demandData = [];
+let supplyData = [];
+
+for (let q = 0; q <= 200; q += 5) {
+labels.push(q);
+demandData.push((a - q) / b);
+supplyData.push((q - c + tax) / d);
+}
+
+chart.data.labels = labels;
+chart.data.datasets[0].data = demandData;
+chart.data.datasets[1].data = supplyData;
+chart.update();
+
+document.getElementById('price').innerText = equilibriumPrice.toFixed(2);
+document.getElementById('quantity').innerText = equilibriumQuantity.toFixed(2);
+
+let cs = 0.5 * equilibriumQuantity * (a - equilibriumPrice);
+let ps = 0.5 * equilibriumQuantity * (equilibriumPrice - c);
+let dwl = tax > 0 ? 0.5 * tax * equilibriumQuantity : 0;
+
+document.getElementById('cs').innerText = cs.toFixed(2);
+document.getElementById('ps').innerText = ps.toFixed(2);
+document.getElementById('dwl').innerText = dwl.toFixed(2);
+
+}
+
+function simulateCrisis() {
+
+let events = [
+{
+name: "Crisis Financiera",
+effect: function() {
+document.getElementById('income').value -= 25;
+return "La demanda cayó debido a pérdida de ingreso.";
+}
+},
+{
+name: "Aumento de Costos Energéticos",
+effect: function() {
+document.getElementById('cost').value += 20;
+return "La oferta disminuyó por aumento de costos.";
+}
+},
+{
+name: "Subsidio Gubernamental",
+effect: function() {
+document.getElementById('tax').value -= 10;
+if (document.getElementById('tax').value < 0)
+document.getElementById('tax').value = 0;
+return "El gobierno redujo impuestos aumentando eficiencia.";
+}
+},
+{
+name: "Boom Económico",
+effect: function() {
+document.getElementById('income').value += 30;
+return "La demanda aumentó por crecimiento económico.";
+}
+}
+];
+
+let randomEvent = events[Math.floor(Math.random() * events.length)];
+
+let message = randomEvent.effect();
+
+updateModel();
+
+document.getElementById('eventText').innerText =
+randomEvent.name + " → " + message;
+
+}
+
+updateModel();
+</script>
+
+</body>
+</html>
